@@ -7,7 +7,7 @@ dependencies:
   - pyyaml>=6
   - biopython>=1.81
   - pytest>=8
-  - gromacs>=2024.2
+  - "gromacs=2024.2=mpi_openmpi_h*"
   - ambertools>=23.3
   - acpype>=2023.10
   - openbabel>=3.1

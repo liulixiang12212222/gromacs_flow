@@ -41,8 +41,11 @@ def test_mdp_writer_rejects_unsafe_stage_names(tmp_path):
         generate_stage_mdp("../escape", {}, tmp_path)
 
 
-def test_cpu_environment_yaml_is_valid():
+def test_cpu_and_gpu_environment_manifests_select_matching_gromacs_builds():
     root = Path(__file__).resolve().parents[1]
-    env = yaml.safe_load((root / "environment-cpu.yml").read_text(encoding="utf-8"))
-    assert env["name"] == "mdflow-cpu"
-    assert "gromacs>=2024.2" in env["dependencies"]
+    cpu = yaml.safe_load((root / "environment-cpu.yml").read_text(encoding="utf-8"))
+    gpu = yaml.safe_load((root / "environment-gpu.yml").read_text(encoding="utf-8"))
+    assert cpu["name"] == "mdflow-cpu"
+    assert gpu["name"] == "mdflow-gpu"
+    assert "gromacs=2024.2=mpi_openmpi_h*" in cpu["dependencies"]
+    assert "gromacs=2024.2=mpi_openmpi_cuda_*" in gpu["dependencies"]

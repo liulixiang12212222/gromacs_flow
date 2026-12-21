@@ -185,6 +185,8 @@ simulation_stages:
       extra: []
     mdrun_params:
       ntomp: 32
+      gpu: auto
+      gpu_id: 0
       extra: []
     input_gro: "em.gro"
     input_cpt: null
@@ -214,6 +216,8 @@ simulation_stages:
       extra: []
     mdrun_params:
       ntomp: 32
+      gpu: auto
+      gpu_id: 0
       extra: []
     input_gro: "nvt.gro"
     input_cpt: "nvt.cpt"
@@ -240,14 +244,11 @@ simulation_stages:
       maxwarn: 2
       extra: ["-v"]
     mdrun_params:
-      gpu: true
+      gpu: auto                    # 自动检测 GPU 和 CUDA 支持；不满足时运行 CPU
       gpu_id: 0
       ntomp: 8                     # GPU offload 后 CPU 只负责 PP/PME 通信, 8 核足够
       resume: true                 # 断点续跑: 检测到 md.cpt 自动加 -cpi
       nb: "gpu"
-      pme: "gpu"
-      bonded: "gpu"
-      update: "gpu"
       extra: []
     input_gro: "npt.gro"
     input_cpt: "npt.cpt"

@@ -6,15 +6,24 @@
 
 ## 安装
 
-项目面向 Linux 环境。创建 Conda 环境并安装项目与测试依赖：
+项目面向 Linux 环境。运行自动安装脚本后，会通过 `nvidia-smi` 检查是否能访问 NVIDIA GPU，并选择对应的 GROMACS 构建：
 
 ```bash
-conda env create -f environment-cpu.yml
-conda activate mdflow-cpu
+bash scripts/create_env.sh
+```
+
+脚本检测到可用 NVIDIA GPU 时，使用 `environment-gpu.yml` 安装 CUDA 版 GROMACS 并创建 `mdflow-gpu`；没有检测到时，使用 `environment-cpu.yml` 安装不带 CUDA 的 MPI CPU 构建并创建 `mdflow-cpu`。两个清单还包含 AmberTools、ACPYPE、Open Babel、MDAnalysis 等工作流依赖。
+
+也可以手动创建指定环境：
+
+```bash
+conda env create -f environment-cpu.yml  # CPU
+conda env create -f environment-gpu.yml  # NVIDIA CUDA GPU
+conda activate mdflow-cpu               # 或 mdflow-gpu
 python -m pip install -e ".[test]"
 ```
 
-环境清单包含 GROMACS、AmberTools、ACPYPE、Open Babel、MDAnalysis 等流程工具。实际可用的 GPU 支持取决于 Conda 解析出的 GROMACS 构建和运行机器上的驱动。
+GPU 版仍可在 CPU 上运行。默认配置在 NVT、NPT 和生产阶段使用 `gpu: auto`：每个阶段在实际启动 `mdrun` 前检查 GPU 是否可见、GROMACS 是否启用了 CUDA；两项都满足时传入 GPU 参数，否则使用 CPU。能量最小化仍在 CPU 上运行。GPU 型号和驱动需与所选 CUDA 运行时兼容。需要固定策略时，可把阶段的 `gpu` 改为 `true` 或 `false`。
 
 ## 快速开始
 

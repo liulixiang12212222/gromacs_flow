@@ -246,6 +246,8 @@ simulation_stages:
       maxwarn: 1                      # 允许的最大警告数
       extra: []                       # 额外 grompp 参数
     mdrun_params:
+      gpu: auto                      # 自动检测 NVIDIA GPU 和当前 GROMACS 的 CUDA 支持
+      gpu_id: 0
       extra: []                       # 额外 mdrun 参数
     input_gro: "em.gro"               # 输入的坐标文件
     input_cpt: null                   # 输入的检查点文件，null 表示没有
@@ -267,6 +269,8 @@ simulation_stages:
       maxwarn: 1                      # 允许的最大警告数
       extra: []                       # 额外 grompp 参数
     mdrun_params:
+      gpu: auto
+      gpu_id: 0
       extra: []                       # 额外 mdrun 参数
     input_gro: "nvt.gro"              # 输入的坐标文件
     input_cpt: "nvt.cpt"              # 输入的检查点文件
@@ -291,12 +295,9 @@ simulation_stages:
       maxwarn: 1                      # 允许的最大警告数
       extra: ["-v"]                   # 额外 grompp 参数，-v 表示详细输出
     mdrun_params:
-      gpu: true                      # 是否使用 GPU 加速，false 表示不使用
+      gpu: auto                      # 自动检测 GPU；没有 GPU/CUDA 时使用 CPU
       gpu_id: 0                       # 使用的 GPU ID，0 表示第一个 GPU
       nb: "gpu"                       # 非键相互作用的计算设备，gpu 表示使用 GPU
-      pme: "gpu"                      # PME 计算设备
-      bonded: "gpu"                   # 键合相互作用计算设备
-      update: "gpu"                   # 积分器更新计算设备
       extra: []                       # 额外 mdrun 参数
     input_gro: "npt.gro"              # 输入的坐标文件
     input_cpt: "npt.cpt"              # 输入的检查点文件

@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 
 from mdflow.commands import Command, CommandRunner
+from mdflow.gpu import should_use_gpu
 
 logger = logging.getLogger('MD_Simulation')
 
@@ -90,7 +91,7 @@ def run_production_md(dirs: dict, gmx_cmd: str, config: dict, *, runner: Command
     mdrun_extra = mdrun_cfg.get('extra', [])
 
     # 处理 GPU 相关选项
-    use_gpu = mdrun_cfg.get('gpu', False)
+    use_gpu = should_use_gpu(mdrun_cfg.get('gpu', False), gmx_cmd)
     if use_gpu:
         gpu_id = mdrun_cfg.get('gpu_id', 0)
         cmd_mdrun.extend(["-gpu_id", str(gpu_id)])

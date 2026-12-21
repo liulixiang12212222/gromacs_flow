@@ -9,17 +9,15 @@ The shared package supplies path resolution, list-argument command execution, se
 
 ## Requirements
 
-Linux is the initial target because GROMACS, MPI, AmberTools and ACPYPE combinations are platform-dependent. `environment-cpu.yml` requests the Conda-forge GROMACS package without pinning a CUDA variant. GPU availability depends on the solver-selected GROMACS build and compatible host NVIDIA driver. Verify `gmx` or `gmx_mpi`, `pdb2gmx`, `acpype`, `antechamber`, and `obabel` are available in the activated environment before a production run.
+Linux is the initial target because GROMACS, MPI, AmberTools and ACPYPE combinations are platform-dependent. Run `bash scripts/create_env.sh` to detect an accessible NVIDIA GPU with `nvidia-smi` and select a matching GROMACS build. The CPU and CUDA-enabled variants are pinned separately in `environment-cpu.yml` and `environment-gpu.yml`. GPU availability at runtime still depends on a compatible NVIDIA driver.
 
 ## Install with Conda (no Pixi)
 
 ```bash
-conda env create -f environment-cpu.yml
-conda activate mdflow-cpu
-python -m pip install -e .
+bash scripts/create_env.sh
 ```
 
-`environment-cpu.yml` is a portable dependency specification, not a lockfile. For reproducibility on a specific cluster, test and export a platform-specific lock after confirming its GROMACS/MPI/CUDA build.
+The two environment files are portable dependency specifications, not lockfiles. For reproducibility on a specific cluster, test and export a platform-specific lock after confirming its GROMACS/MPI/CUDA build.
 
 ## Run
 
@@ -43,7 +41,7 @@ cd protein_ligand && python main.py -c config.yaml
 cd protein_protein && python main.py -c config.yaml
 ```
 
-The top-level configs use placeholder relative input paths and are not ready-to-run examples. Replace them with your own structures and review force field, topology options, GPU settings, and simulation parameters before running. Private batch configurations, runtime logs, parameter notes, and the `sobtop/` simulation data are intentionally excluded from this repository.
+The top-level configs use placeholder relative input paths and are not ready-to-run examples. Replace them with your own structures and review force field, topology options, GPU settings, and simulation parameters before running. The default GPU mode checks both device visibility and GROMACS CUDA support before offloading NVT, NPT, and production runs; energy minimization remains on CPU. Private batch configurations, runtime logs, parameter notes, and the `sobtop/` simulation data are intentionally excluded from this repository.
 
 ## Repository layout
 
