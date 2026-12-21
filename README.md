@@ -1,60 +1,54 @@
-# GROMACS MD workflows
+# GROMACS 分子动力学工作流
 
-A Python/Conda project containing two configurable GROMACS workflow implementations:
+这是一个基于 Python 和 GROMACS 的蛋白体系模拟工作流，提供蛋白–配体与蛋白复合物两种流程，并通过 `mdflow` 共享配置、路径、命令执行和阶段计划。
 
-- `protein-ligand`: split a protein–ligand complex, parameterize the ligand, combine topologies, then simulate.
-- `protein-protein`: prepare a protein complex and run the same broad simulation stages with protein-complex-specific topology and analysis handling.
+[English documentation](README.en.md)
 
-The shared package supplies path resolution, list-argument command execution, serializable plans, configuration loading, MDP generation, and executable workflow adapters. The CLI dry-run and normal execution use the same plan; workflow actions call the packaged workflow implementations, and migrated tool helpers accept the shared command runner. `sobtop/` and existing simulation results are not part of the refactor.
+## 安装
 
-## Requirements
-
-Linux is the initial target because GROMACS, MPI, AmberTools and ACPYPE combinations are platform-dependent. `environment-cpu.yml` requests the Conda-forge GROMACS package without pinning a CUDA variant; `environment.yml` is an alias specification for the same dependencies, not a tested GPU lock. GPU availability depends on the solver-selected GROMACS build and compatible host NVIDIA driver. Verify `gmx` or `gmx_mpi`, `pdb2gmx`, `acpype`, `antechamber`, and `obabel` are available in the activated environment before a production run. The Conda solver was not verifiable in this restricted workspace, so resolve the environment on the target machine before use.
-
-## Install with Conda (no Pixi)
+项目面向 Linux 环境。创建 Conda 环境并安装项目与测试依赖：
 
 ```bash
 conda env create -f environment-cpu.yml
 conda activate mdflow-cpu
-python -m pip install -e .
+python -m pip install -e ".[test]"
 ```
 
-`environment-cpu.yml` is a portable dependency specification, not a lockfile. `environment.yml` currently contains the same package set for compatibility. For reproducibility on a specific cluster, test and export a platform-specific lock after confirming its GROMACS/MPI/CUDA build.
+环境清单包含 GROMACS、AmberTools、ACPYPE、Open Babel、MDAnalysis 等流程工具。实际可用的 GPU 支持取决于 Conda 解析出的 GROMACS 构建和运行机器上的驱动。
 
-## Run
+## 快速开始
 
-Use a copy of the appropriate config and change all paths and scientific parameters deliberately. Relative input paths are resolved from the configuration directory; output paths are resolved from the configured workflow directory:
+先复制并修改对应配置中的结构路径、输出位置和模拟参数，再预览流程：
+
+```bash
+mdflow protein-ligand -c protein_ligand/config.yaml --dry-run
+mdflow protein-protein -c protein_protein/config.yaml --dry-run
+```
+
+确认输入文件、力场、拓扑设置和每个模拟阶段符合你的体系后，去掉 `--dry-run` 才会执行流程：
 
 ```bash
 mdflow protein-ligand -c protein_ligand/config.yaml
 mdflow protein-protein -c protein_protein/config.yaml
 ```
 
-Preview the executable workflow plan without executing GROMACS or creating output files. Python actions are represented in the JSON plan without serializing their callable bodies:
-
-```bash
-mdflow protein-ligand -c protein_ligand/config.yaml --dry-run --json
-```
-
-Direct invocation remains supported from each workflow directory:
+也可以从各自目录使用兼容入口：
 
 ```bash
 cd protein_ligand && python main.py -c config.yaml
 cd protein_protein && python main.py -c config.yaml
 ```
 
-The top-level configs use placeholder relative input paths and are not ready-to-run examples. Replace them with your own structures and review force field, topology options, GPU settings, and simulation parameters before running. Private batch configurations, runtime logs, parameter notes, and the `sobtop/` simulation data are intentionally excluded from this repository.
+`--dry-run` 只显示计划，不调用 GROMACS 或创建工作流输出目录。仓库内的两个 YAML 使用 `./input/complex.pdb` 占位路径，不能直接用于真实模拟。相对结构输入路径以配置文件所在目录解析；相对输出目录以配置中的工作目录解析。
 
-## Repository layout
+## 工作流
 
-```text
-mdflow/                 shared paths, commands, plans, configuration, MDP, and CLI
-protein_ligand/         protein–ligand workflow and legacy tools
-protein_protein/        protein-complex workflow and legacy tools
-tests/                  lightweight unit tests
-```
+- **蛋白–配体**：拆分复合物、生成受体和配体拓扑、合并拓扑、构建体系、加离子、能量最小化、NVT/NPT 平衡、生产模拟和轨迹后处理。
+- **蛋白复合物**：预处理复合物、生成拓扑，然后执行相同的体系构建、模拟和后处理阶段。
 
-## Validation
+主要工作流参数位于 `protein_ligand/config.yaml` 与 `protein_protein/config.yaml`。每个系统的结构、质子化状态、力场、约束、温度/压力耦合和运行长度都需要按研究目标检查；小规模测试通过不代表科学参数已经验证。
+
+## 测试
 
 ```bash
 python -m pytest
@@ -62,10 +56,13 @@ python -m compileall -q mdflow protein_ligand protein_protein
 mdflow --help
 ```
 
-On the audited target host, `pytest` was not installed in the available Conda/Python environments, so compile checks and self-contained behavior checks were used instead. Install the project test dependencies and run the pytest suite before production use. Unit tests do not validate force-field correctness or run a full molecular dynamics calculation. Before research production use, validate both workflows on a small known system and inspect generated topologies, MDPs, GROMACS warnings, and trajectory outputs.
+测试使用模拟命令验证执行和工作流边界，不会运行完整分子动力学模拟。
 
-## GitHub publication checklist
+## 目录
 
-- Review rights for any structures or force-field assets before adding them.
-- Keep private configs, large run data, and structures out of Git; use external storage or Git LFS only when appropriate.
-- Test environment solving on the target host, then run the validation commands above.
+```text
+mdflow/                 共享执行引擎与命令行入口
+protein_ligand/         蛋白–配体流程与兼容工具
+protein_protein/       蛋白复合物流程与兼容工具
+tests/                  单元与工作流测试
+```

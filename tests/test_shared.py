@@ -41,8 +41,8 @@ def test_mdp_writer_rejects_unsafe_stage_names(tmp_path):
         generate_stage_mdp("../escape", {}, tmp_path)
 
 
-def test_environment_yaml_is_valid():
+def test_cpu_environment_yaml_is_valid():
     root = Path(__file__).resolve().parents[1]
-    env = yaml.safe_load((root / "environment.yml").read_text(encoding="utf-8"))
-    assert env["name"] == "mdflow"
+    env = yaml.safe_load((root / "environment-cpu.yml").read_text(encoding="utf-8"))
+    assert env["name"] == "mdflow-cpu"
     assert "gromacs>=2024.2" in env["dependencies"]
