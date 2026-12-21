@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gromacs-mdflow"
+version = "0.1.0"
+description = "Configurable protein-ligand and protein-protein GROMACS workflows"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6", "biopython>=1.81"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+mdflow = "mdflow.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mdflow*", "protein_ligand*", "protein_protein*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

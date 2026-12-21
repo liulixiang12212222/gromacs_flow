@@ -1,0 +1,17 @@
+# gmx_MMPBSA 输入模板 (GB 模型, CPU 友好)
+# 用法:
+#   gmx_MMPBSA -O -i mmpbsa.in -cs gromacs_simulation/6_production/md.tpr \
+#              -ct gromacs_simulation/6_production/md_fitted.xtc \
+#              -n gromacs_simulation/6_production/index.ndx \
+#              -o FINAL_RESULTS.dat
+&general
+  sys_name="CD8a_complex"
+  startframe=1
+  endframe=1000
+  interval=10
+  verbose=2
+/
+&gb
+  igb=5
+  saltcon=0.150
+/

@@ -1,0 +1,358 @@
+# ============================================================
+# GROMACS 分子动力学模拟配置文件
+# ============================================================
+
+# ------------------------------------------------------------
+# 全局配置
+# ------------------------------------------------------------
+# 定义整个模拟流程的全局参数
+global:
+  complex_structure: "./input/complex.pdb"    # 初始复合物 PDB 结构文件路径；运行前替换
+  output_dir: "./gromacs_simulation"            # 模拟输出目录名称
+  gmx_cmd: "gmx_mpi"                                                        # GROMACS 命令行工具名称
+
+# ------------------------------------------------------------
+# 通用 MDP 参数锚点
+# ------------------------------------------------------------
+# 定义 GROMACS 模拟的通用 MDP (Molecular Dynamics Parameters) 参数
+common_mdp: &common_mdp
+  # 预处理
+  define: ""                          # 预处理器宏定义，用于条件编译，空字符串表示无定义
+
+  # 运行控制
+  integrator: "md"                    # 积分器类型，可选：md(分子动力学), steep(最速下降法), cg(共轭梯度法), lsearch(最陡上升法), sd(随机动力学)
+  dt: 0.002                           # 时间步长，单位为 ps，可选：0.001(1fs), 0.002(2fs), 0.004(4fs，需氢质量重分配)
+  nsteps: 5000                        # 模拟步数，总模拟时间 = nsteps * dt，根据模拟阶段调整
+
+  # 能量最小化
+  emtol: 10                           # 能量最小化收敛容差，单位为 kJ/mol/nm
+  emstep: 0.01                        # 能量最小化步长，单位为 nm
+
+  # 输出控制
+  nstxout: 0                          # 坐标输出频率，0 表示不输出
+  nstvout: 0                          # 速度输出频率，0 表示不输出
+  nstfout: 0                          # 力输出频率，0 表示不输出
+  nstlog: 100                         # 日志写入频率，每 100 步写入一次
+  nstxout-compressed: 100             # 压缩轨迹输出频率，每 100 步输出一次
+  compressed-x-grps: "System"         # 需要输出压缩轨迹的基组
+
+  # 邻居搜索
+  cutoff-scheme: "Verlet"             # 截断方案，可选：Verlet(Verlet 缓冲列表), group(基组截断)
+  nstlist: 10                         # 邻居列表更新频率，每多少步更新一次，通常 10-20
+  pbc: "xyz"                          # 周期性边界条件，可选：xyz(三维周期), xy(二维周期), no(无周期)
+
+  # 静电和范德华
+  coulombtype: "PME"                  # 静电计算方法，可选：PME(粒子网格 Ewald), Reaction-Field(反应场), Cut-off(截断), Shift(位移)
+  rcoulomb: 1.0                       # 静电截断半径，单位为 nm，通常 1.0-1.2
+  rvdw: 1.0                           # 范德华截断半径，单位为 nm，通常 1.0-1.4
+  DispCorr: "EnerPres"                # 色散校正，可选：EnerPres(能量和压力), Ener(仅能量), No(无校正)
+  fourierspacing: 0.12                # FFT 网格间距，单位为 nm，越小精度越高，通常 0.10-0.16
+  pme-order: 4                        # PME 插值阶数，可选：4, 6, 8，通常为 4
+
+  # 温度耦合
+  tcoupl: "V-rescale"                 # 温度耦合方法，可选：V-rescale(速度重标度), Berendsen(伯德森), Nose-Hoover(诺斯 - 胡佛), Andersen(安德森)
+  tc-grps: "Protein Non-Protein"      # 温度耦合基组，多个基组用空格分隔，常见：System, Protein, Non-Protein
+  tau-t: "0.1 0.1"                    # 温度耦合时间常数，单位为 ps，与 tc-grps 对应，通常 0.1-1.0
+  ref-t: "300 300"                    # 参考温度，单位为 K，与 tc-grps 对应，生理温度 300K 或 310K
+
+  # 压力耦合
+  pcoupl: "no"                        # 压力耦合开关，可选：yes(启用), no(不启用)
+  pcoupltype: "Isotropic"             # 压力耦合类型，可选：Isotropic(各向同性), Semiisotropic(半各向同性), Anisotropic(各向异性), Surface-tension(表面张力)
+  tau-p: 2.0                          # 压力耦合时间常数，单位为 ps，通常 1.0-5.0
+  compressibility: 4.5e-5             # 体系压缩率，单位为 1/bar，水的压缩率约为 4.5e-5
+  ref-p: 1.0                          # 参考压力，单位为 bar，通常 1.0(常压)
+  refcoord-scaling: "all"             # 参考坐标缩放方式，可选：all(所有), com(质心), none(无)
+
+
+  # 速度生成
+  gen-vel: "no"                       # 是否生成初始速度，可选：yes(生成), no(不生成)
+  gen-temp: 300                       # 生成速度的温度，单位为 K，通常等于目标温度
+  gen-seed: -1                        # 速度生成随机数种子，-1 表示随机生成，正整数表示固定种子
+
+  # 约束
+  constraints: "h-bonds"              # 约束类型，可选：none(无约束), h-bonds(氢键约束), all-bonds(所有键约束), h-angles(氢键角约束)
+  constraint-algorithm: "lincs"       # 约束算法，可选：lincs(LINCS 算法), shake(SHAKE 算法)
+  continuation: "yes"                 # 是否为续算，可选：yes(续算), no(从头开始)
+  lincs-order: 4                      # LINCS 展开阶数，可选：4, 6, 8，越高越精确但越慢
+  lincs-iter: 1                       # LINCS 迭代次数，通常 1-2
+
+
+# ------------------------------------------------------------
+# 结构拆分
+# ------------------------------------------------------------
+# 将复合物 PDB 结构拆分为受体和配体两个独立文件
+disassemble:
+  output:
+    receptor: "receptor.pdb"          # 受体输出文件名
+    ligand: "ligand.pdb"              # 配体输出文件名
+  extra_args: []                      # 额外命令行参数列表
+
+# ------------------------------------------------------------
+# 受体拓扑生成
+# ------------------------------------------------------------
+# 使用 pdb2gmx 工具生成受力的拓扑文件
+receptor_topology:
+  enabled: true                       # 是否启用受体拓扑生成，true 表示启用
+  forcefield: "amber03"               # 力场选择，amber03 表示 AMBER03 力场
+  water_model: "spce"                 # 水模型选择，spce 表示 SPC/E 水模型
+  pdb2gmx:
+    ignh: true                        # 是否忽略原始结构中的氢原子，true 表示忽略并重新添加
+    his: '0'                          # 组氨酸质子化状态选择模式，'1'表示交互式选择
+    his_residues: 
+      ["HIS39HSE",
+      "HIS64HSD",
+      "HIS203HSE"]                    # 指定特定组氨酸残基的质子化状态
+    termini: '0'                      # 末端处理模式，'1'表示交互式选择
+    termini_modifications:            # 末端修饰基团列表
+      - "C-term:NH3+"                 # C 端修饰为铵根离子
+      - "N-term:COO-"                 # N 端修饰为羧酸根离子
+    missing: "auto"                   # 缺失原子处理方式，auto 表示自动添加
+    ss: true                          # 是否从结构推断二硫键，true 表示推断
+    merge: "all"                      # 合并链的方式，all 表示合并所有链
+    vsite: "none"                     # 虚拟位点处理方式，none 表示不使用
+    output_format: "gro"              # 输出格式，gro 表示 GROMACS 格式
+    extra_args: []                    # pdb2gmx 额外命令行参数
+  output:
+    gro: "receptor.gro"               # 受体坐标输出文件
+    top: "receptor.top"               # 受体拓扑输出文件
+
+# ------------------------------------------------------------
+#  配体拓扑生成
+# ------------------------------------------------------------
+# 使用 Open Babel 和 ACPYPE 生成小分子配体的拓扑文件
+ligand_topology:
+  enabled: true                       # 是否启用配体拓扑生成，true 表示启用
+  ligand_file: "ligand.pdb"           # 输入配体 PDB 文件路径
+  openbabel:
+    add_hydrogens: true               # 是否添加氢原子，true 表示添加
+    output_format: "mol2"             # 输出格式，mol2 表示 Tripos mol2 格式
+    forcefield: "mmff94"              # 分子力场，mmff94 表示 Merck 分子力场
+    extra_args: ["-p", "gas"]         # Open Babel 额外参数，-p gas 表示气相优化
+  acpype:
+    forcefield: "gaff2"               # 配体力场，gaff2 表示通用 Amber 力场版本 2
+    charge_method: "bcc"              # 电荷计算方法，bcc 表示 AM1-BCC 电荷
+    net_charge: null                  # 净电荷，null 表示自动计算
+    multiplicity: 1                   # 自旋多重度，1 表示单重态
+    output_gmx: true                  # 是否输出 GROMACS 格式，true 表示输出
+    output_pdb: false                 # 是否输出 PDB 文件，false 表示不输出
+    acpype_path: null                 # ACPYPE 程序路径，null 表示使用系统路径
+    antechamber_path: null            # Antechamber 程序路径，null 表示使用系统路径
+    extra_args: []                    # ACPYPE 额外命令行参数
+  output:
+    top: "ligand.top"                 # 配体拓扑输出文件
+    gro: "ligand.gro"                 # 配体坐标输出文件
+    itp: "ligand.itp"                 # 配体 ITP 参数文件
+
+# ------------------------------------------------------------
+# 拓扑合并
+# ------------------------------------------------------------
+# 将受体和配体的拓扑文件合并为复合物拓扑
+combine_topology:
+  enabled: true                       # 是否启用拓扑合并，true 表示启用
+  receptor_top: "receptor.top"        # 受体拓扑输入文件
+  receptor_gro: "receptor.gro"        # 受体坐标输入文件
+  ligand_top: "ligand.top"            # 配体拓扑输入文件
+  ligand_gro: "ligand.gro"            # 配体坐标输入文件
+  ligand_itp: "ligand.itp"            # 配体 ITP 参数输入文件
+  ligand_molname: "LIG"               # 配体分子名称，用于在拓扑中引用
+  output:
+    top: "complex.top"                # 复合物拓扑输出文件
+    gro: "complex.gro"                # 复合物坐标输出文件
+
+# ------------------------------------------------------------
+# 模拟阶段
+# ------------------------------------------------------------
+# 定义分子动力学模拟的各个阶段
+simulation_stages:
+  # 离子添加阶段
+  # 向溶剂化系统中添加离子以中和电荷并达到生理浓度
+  ions:
+    enabled: true                     # 是否启用离子添加阶段，true 表示启用
+    mdp_params:                       # 离子添加阶段的 MDP 参数
+      integrator: "steep"             # 积分器类型，steep 表示最速下降法用于能量最小化
+      nsteps: 50000                   # 最大步数
+      emtol: 1000.0                   # 能量最小化收敛容差，单位为 kJ/mol/nm
+      emstep: 0.01                    # 能量最小化步长，单位为 nm
+      coulombtype: "Cut-off"          # 静电计算方法，Cut-off 表示截断法
+      nstlist: 1                      # 邻居列表更新频率
+      nstlog: 1000                    # 日志输出频率
+      nstxout-compressed: 0           # 不输出压缩轨迹
+    grompp_params:                    # grompp 预处理参数
+      maxwarn: 1                      # 允许的最大警告数
+      extra: []                       # 额外 grompp 参数
+    mdrun_params:                     # mdrun 运行参数
+      extra: []                       # 额外 mdrun 参数
+    add_ions:                         # 离子添加参数
+      positive: "NA"                  # 正离子类型，NA 表示钠离子
+      negative: "CL"                  # 负离子类型，CL 表示氯离子
+      neutral: true                   # 是否中和系统电荷，true 表示中和
+      concentration: 0.15             # 离子浓度，单位为 mol/L，0.15M 为生理浓度
+      solvent_group: "SOL"            # 溶剂基组名称
+      input_gro: "solvated.gro"       # 输入的溶剂化系统坐标文件
+      output_gro: "solvated_ions.gro"                                   # 输出的加离子后坐标文件
+      extra_args: []                  # 额外离子添加参数
+
+  # 能量最小化
+  # 通过最速下降法最小化系统能量，消除原子间冲突
+  em:
+    enabled: true                     # 是否启用能量最小化阶段，true 表示启用
+    double_minimization: false        # 是否执行两次能量最小化，false 表示只执行一次
+    steep:
+      enabled: true                  # 是否启用最速下降法，true 表示启用
+      mdp_params:
+        integrator: "steep"           # 积分器类型，steep 表示最速下降法
+        nsteps: 100000                # 最大步数
+        emtol: 100.0                   # 收敛容差，单位为 kJ/mol/nm
+        emstep: 0.01                  # 步长，单位为 nm
+        coulombtype: "PME"            # 静电计算方法，PME 表示粒子网格 Ewald
+        nstlist: 1                    # 邻居列表更新频率
+      grompp_params:
+        maxwarn: 1                    # 允许的最大警告数
+        extra: []                     # 额外 grompp 参数
+      mdrun_params:
+        extra: []                     # 额外 mdrun 参数
+    cg:
+      enabled: false 
+      mdp_params:
+        integrator: "cg"           # 积分器类型，steep 表示最速下降法
+        nsteps: 100000                # 最大步数
+        emtol: 10.0                   # 收敛容差，单位为 kJ/mol/nm
+        emstep: 0.01                  # 步长，单位为 nm
+        coulombtype: "PME"            # 静电计算方法，PME 表示粒子网格 Ewald
+        nstlist: 1                    # 邻居列表更新频率
+        nstcgsteep: 1000              # 每多少步执行一次共轭梯度步
+    input_gro: "solvated_ions.gro"    # 输入的加离子后坐标文件
+    output_gro: "em.gro"              # 输出的能量最小化后坐标文件
+
+  # NVT 平衡
+  # 在恒定粒子数、体积和温度下平衡系统
+  nvt:
+    enabled: true                     # 是否启用 NVT 平衡阶段，true 表示启用
+    mdp_params:
+      <<: *common_mdp                 # 引用通用 MDP 参数
+      nsteps: 5000                    # 模拟步数
+      continuation: "no"              # 是否为续算，no 表示从头开始
+      gen-vel: "yes"                  # 是否生成初始速度，yes 表示生成
+      gen-temp: 300                   # 生成速度的温度，单位为 K
+      gen-seed: -1                    # 速度生成随机数种子
+      pcoupl: "no"                    # 不进行压力耦合
+      nstxout: 100                     # 坐标输出频率
+      nstvout: 100                    # 速度输出频率
+      nstlog: 100                      # 日志输出频率
+      nstcalcenergy: 10               # 能量计算频率
+      nstenergy: 10                   # 能量输出频率
+      define: "-DPOSRES"              # 定义宏，启用位置限制
+    grompp_params:
+      maxwarn: 1                      # 允许的最大警告数
+      extra: []                       # 额外 grompp 参数
+    mdrun_params:
+      extra: []                       # 额外 mdrun 参数
+    input_gro: "em.gro"               # 输入的坐标文件
+    input_cpt: null                   # 输入的检查点文件，null 表示没有
+    output_gro: "nvt.gro"             # 输出的坐标文件
+    posres: true                      # 是否使用位置限制，true 表示使用
+
+  # NPT 平衡
+  # 在恒定粒子数、压力和温度下平衡系统
+  npt:
+    enabled: true                     # 是否启用 NPT 平衡阶段，true 表示启用
+    mdp_params:
+      <<: *common_mdp                 # 引用通用 MDP 参数
+      nsteps: 5000                    # 模拟步数
+      continuation: "yes"             # 是否为续算，yes 表示是续算
+      pcoupl: "Parrinello-Rahman"     # 压力耦合方法，Parrinello-Rahman 适用于各向异性系统
+      gen-vel: "no"                   # 不生成初始速度，从检查点读取
+      define: "-DPOSRES"              # 定义宏，启用位置限制
+    grompp_params:
+      maxwarn: 1                      # 允许的最大警告数
+      extra: []                       # 额外 grompp 参数
+    mdrun_params:
+      extra: []                       # 额外 mdrun 参数
+    input_gro: "nvt.gro"              # 输入的坐标文件
+    input_cpt: "nvt.cpt"              # 输入的检查点文件
+    output_gro: "npt.gro"             # 输出的坐标文件
+    posres: true                      # 是否使用位置限制，true 表示使用
+
+  # 生产模拟
+  # 无约束的长时间分子动力学模拟，用于采集分析数据
+  md:
+    enabled: true                     # 是否启用生产模拟阶段，true 表示启用
+    mdp_params:
+      <<: *common_mdp                 # 引用通用 MDP 参数
+      nsteps: 50000000                   # 模拟步数，总时间 = 50000 * 0.002ps = 100ps
+      dt: 0.002                       # 模拟步长，单位为 ps
+      continuation: "yes"             # 是否为续算，yes 表示是续算
+      pcoupl: "Parrinello-Rahman"     # 压力耦合方法
+      gen-vel: "no"                   # 不生成初始速度
+      nstxout-compressed: 50000        # 轨迹输出频率，每 500 步输出一次
+      nstlog: 10000                    # 日志输出频率
+      nstenergy: 10000                 # 能量输出频率
+    grompp_params:
+      maxwarn: 1                      # 允许的最大警告数
+      extra: ["-v"]                   # 额外 grompp 参数，-v 表示详细输出
+    mdrun_params:
+      gpu: true                      # 是否使用 GPU 加速，false 表示不使用
+      gpu_id: 0                       # 使用的 GPU ID，0 表示第一个 GPU
+      nb: "gpu"                       # 非键相互作用的计算设备，gpu 表示使用 GPU
+      pme: "gpu"                      # PME 计算设备
+      bonded: "gpu"                   # 键合相互作用计算设备
+      update: "gpu"                   # 积分器更新计算设备
+      extra: []                       # 额外 mdrun 参数
+    input_gro: "npt.gro"              # 输入的坐标文件
+    input_cpt: "npt.cpt"              # 输入的检查点文件
+    output_gro: "md.gro"              # 输出的坐标文件
+
+# ------------------------------------------------------------
+# 系统构建
+# ------------------------------------------------------------
+# 定义模拟盒子设置和溶剂化参数
+setup_system:
+  enabled: true                       # 是否启用系统构建，true 表示启用
+  editconf:
+    # 模拟盒子几何参数配置
+    box_type: "triclinic"             # 盒子形状，支持 triclinic(三斜)、cubic(立方)、dodecahedron(十二面体) 等
+    distance: 1.0                     # 溶质到盒子边界的最小距离，单位为 nm
+    angle: 90                         # 盒子角度，单位为度
+    center: true                      # 是否将溶质居中放置，true 表示居中
+    free: false                       # 是否在特定方向留空，false 表示不留空
+    extra_args: []                    # 额外 editconf 参数
+  water:
+    model: "spce"                     # 水模型名称，spce 表示 SPC/E 水模型
+    water_file: "spc216.gro"          # 预平衡水盒子文件
+    solvate_extra: []                 # 额外溶剂化参数，-shell 1.0 表示添加 1nm 厚的水壳层
+    # solvate_extra: ["-shell", "1.0"]  # 额外溶剂化参数，-shell 1.0 表示添加 1nm 厚的水壳层
+  input_gro: "complex.gro"            # 输入的复合物坐标文件
+  output_box: "box.gro"               # 输出的盒子文件
+  output_solvated: "solvated.gro"     # 输出的溶剂化后坐标文件
+
+# ------------------------------------------------------------
+# 后处理
+# ------------------------------------------------------------
+# 对模拟轨迹进行后处理分析
+post_processing:
+  enabled: true                       # 是否启用后处理，true 表示启用
+  skip: 10                            # 跳过的帧数，10 表示每隔 10 帧处理一次
+  pbc:
+    method: "mol"                     # 周期性边界条件处理方法，mol 表示以分子为单位处理
+  center: true                        # 是否将轨迹居中，true 表示居中
+  alignment:
+    method: "rot+trans"               # 比对方法，rot+trans 表示旋转加平移
+    reference_group: "C-alpha"        # 参考基团，C-alpha 表示α碳原子
+  fitting:
+    group: "Protein_LIG"              # 用于拟合的基团，Protein_LIG 表示蛋白质和配体
+  extract_last:
+    steps: 1000                        # 提取的最后步数
+    output: "final_structure.xtc"     # 提取轨迹的输出文件名
+  save_pdb: 
+    enabled: true
+    output: "final_structure.pdb"     # 保存为 PDB 格式的文件名
+  make_ndx:
+    groups: ["1 | r LIG"]             # 要创建的基团定义，1 | r LIG 表示残基 1 或配体 LIG
+    extra_args: []                     # 额外 make_ndx 参数，选择配体残基
+    output: "index.ndx"               # 输出的索引文件名
+  trjconv_extra: []                   # 额外 trjconv 参数
+  input_tpr: "md.tpr"                 # 输入的 TPR 文件
+  input_xtc: "md.xtc"                 # 输入的 XTC 轨迹文件
+  output_centered: "md_centered.xtc"  # 输出的居中后轨迹文件
+  output_aligned: "md_aligned.xtc"   # 输出的比对后轨迹文件
+  output_fitted: "md_fitted.xtc"      # 输出的拟合后轨迹文件

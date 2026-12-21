@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.conda/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Conda local environment manifests
+.local-environment.yml
+
+# Legacy Pixi state (environment management is Conda-only)
+.pixi/
+
+# Local/private configuration; keep top-level examples tracked
+config.local.yaml
+config.private.yaml
+protein_protein/configs/
+
+# Personal parameter notes and archived runtime logs
+protein_ligand/paramer.txt
+protein_protein/paramer.txt
+protein_protein/logs/
+sobtop/
+
+# Local snapshots created before remote refactors
+.codex-backups/
+
+# GROMACS run products only inside generated simulation output directories
+protein_ligand/gromacs_simulation/
+protein_protein/gromacs_simulation/
+**/gromacs_simulation/
+
+# Temporary editor/backup files
+*.bak
+*.bak.*
+*~
